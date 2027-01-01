@@ -1,0 +1,10 @@
+# The certificate written by create-certificate.sh.
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certificate/portal.crt
+        keyFile: /certificate/portal.key
+  options:
+    default:
+      minVersion: VersionTLS12

@@ -1,0 +1,151 @@
+# Everything that runs in Docker: the portal, the gallery, their two API, the database, and Traefik,
+# the only one that the network can reach. The vaults are opened by a Windows service, outside Docker.
+# Included by the docker-compose.yml of the project. Started by install.bat, or by hand:
+#   docker compose up -d
+name: coffre-photos-videos
+
+# What every service has in common: no more rights than needed, and logs that do not grow forever.
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+services:
+  # The only entrance: https://<PORTAL_HOST>/
+  traefik:
+    <<: *service
+    image: traefik:v3.7
+    user: "1000:1000"
+    command:
+      - --providers.file.directory=/etc/traefik/routes
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      # A chunk of a video, on the Wi-Fi of a phone.
+      - --entrypoints.websecure.transport.respondingTimeouts.readTimeout=10m
+      - --global.sendAnonymousUsage=false
+      - --global.checkNewVersion=false
+    environment:
+      # Not read by Traefik: a new address gives a new certificate, which needs a restart.
+      PORTAL_HOST: ${PORTAL_HOST:?run install.bat first}
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik:/etc/traefik/routes:ro
+      - certificate:/certificate:ro
+    networks:
+      portal:
+        # TRUSTED_PROXY of the two API: the only one they believe about the address of a visitor.
+        ipv4_address: 172.30.42.2
+
+  # Creates the certificate when it is missing, then stops.
+  certificate:
+    image: ghcr.io/bguiguen-project/iam-back:${CHANNEL:-0.2.0}
+    # Only to write in the volume, which belongs to root when it is created.
+    user: root
+    entrypoint: ["sh", "/create-certificate.sh"]
+    environment:
+      PORTAL_HOST: ${PORTAL_HOST}
+    healthcheck:
+      disable: true
+    network_mode: none
+    volumes:
+      - ./create-certificate.sh:/create-certificate.sh:ro
+      - certificate:/certificate
+
+  iam-frontend:
+    <<: *service
+    image: ghcr.io/bguiguen-project/iam-front:${CHANNEL:-0.2.1}
+    tmpfs:
+      - /tmp
+    networks:
+      - portal
+
+  iam-backend:
+    <<: *service
+    image: ghcr.io/bguiguen-project/iam-back:${CHANNEL:-0.2.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORTAL_ORIGIN: https://${PORTAL_HOST}
+      DATABASE_URL: postgresql://iam:${IAM_DB_PASSWORD}@postgres:5432/iam
+      IAM_KEY_ENCRYPTION_SECRET: ${IAM_KEY_ENCRYPTION_SECRET}
+      COFFRE_SERVICE_TOKEN: ${COFFRE_SERVICE_TOKEN}
+      TRUSTED_PROXY: 172.30.42.2
+    tmpfs:
+      - /tmp
+    networks:
+      - portal
+      - database
+
+  coffre-frontend:
+    <<: *service
+    image: ghcr.io/bguiguen-project/coffre-photos-videos-front:${CHANNEL:-0.2.0}
+    tmpfs:
+      - /tmp
+    networks:
+      - portal
+
+  coffre-backend:
+    <<: *service
+    image: ghcr.io/bguiguen-project/coffre-photos-videos-back:${CHANNEL:-0.3.0}
+    environment:
+      PORTAL_ORIGIN: https://${PORTAL_HOST}
+      COFFRE_SERVICE_TOKEN: ${COFFRE_SERVICE_TOKEN}
+      HOST_SERVICE_TOKEN: ${HOST_SERVICE_TOKEN}
+      TRUSTED_PROXY: 172.30.42.2
+    extra_hosts:
+      # The computer itself, where the Windows service is. Already known by Docker Desktop.
+      - host.docker.internal:host-gateway
+    volumes:
+      - coffre-data:/data
+    networks:
+      - portal
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      # Read only at the first start, when the database is empty.
+      - ./create-database.sh:/docker-entrypoint-initdb.d/create-database.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=iam"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks:
+      # Reached by iam-backend, and by nobody else.
+      - database
+
+networks:
+  portal:
+    ipam:
+      config:
+        - subnet: 172.30.42.0/24
+          # Where Docker takes the other addresses: never the one of Traefik, which starts last.
+          ip_range: 172.30.42.128/25
+  database:
+    internal: true
+
+volumes:
+  database:
+  coffre-data:
+  certificate:
