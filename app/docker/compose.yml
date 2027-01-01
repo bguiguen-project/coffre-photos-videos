@@ -68,7 +68,7 @@ services:
 
   iam-frontend:
     <<: *service
-    image: ghcr.io/bguiguen-project/iam-front:${CHANNEL:-0.2.1}
+    image: ghcr.io/bguiguen-project/iam-front:${CHANNEL:-0.2.2}
     tmpfs:
       - /tmp
     networks:
