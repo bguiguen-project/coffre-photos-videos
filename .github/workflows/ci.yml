@@ -103,7 +103,10 @@ jobs:
       - name: Show the logs of the services
         if: failure()
         working-directory: .
-        run: docker compose logs
+        run: |
+          # Who uses the ports of the portal, when Traefik cannot have them.
+          sudo ss --listening --tcp --numeric --processes '( sport = :80 or sport = :443 )'
+          docker compose logs
 
   # What install.bat does to the settings, with the PowerShell of every Windows.
   install:
