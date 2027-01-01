@@ -140,6 +140,8 @@ networks:
     ipam:
       config:
         - subnet: 172.30.42.0/24
+          # Where Docker takes the other addresses: never the one of Traefik, which starts last.
+          ip_range: 172.30.42.128/25
   database:
     internal: true
 
