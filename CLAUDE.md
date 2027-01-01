@@ -10,7 +10,14 @@ write what. If the vault is not reachable, say it once, then follow this page.
 - The application is in `app/`, and its commands start from there.
 - The files of the bricks (`.bricks` lists them) are replaced at each update: change them in the
   repository of the brick, not here.
-- Before a Pull Request, from `app/`: <!-- the commands of the job "check" in ci.yml -->
+- No program here: this repository puts five others together. Which one to change is in
+  `docs/files/changing-it.md`.
+- The owner wants nothing to fill in: a new setting is found or created by `app/install/`.
+- The `.ps1` files are for PowerShell 5.1, saved in UTF-8 **with BOM**, and their texts are in French.
+- Never touch the computer where the real vaults are: write the steps in the documentation, and the owner does
+  them.
+- Before a Pull Request: `shellcheck app/docker/*.sh app/tests/*.sh`, `app/tests/install.tests.ps1` with
+  PowerShell, then `docker compose config`. The CI tries the routes, and the real images when it may read them.
 
 ## Rules
 

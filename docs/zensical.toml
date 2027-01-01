@@ -6,12 +6,12 @@
 # ============================================================================
 
 [project]
-site_name = "coffre-photos-videos"
+site_name = "Coffre photos-vidéos"
 # Folder of the pages. This file stays outside, so it is not published.
 docs_dir = "files"
 # Folder where the website is generated.
 site_dir = "site"
-site_description = "Documentation of coffre-photos-videos"
+site_description = "Private photo and video gallery, in encrypted vaults"
 site_author = "bguiguen-project"
 # Public address on GitHub Pages.
 site_url = "https://bguiguen-project.github.io/coffre-photos-videos/"
@@ -56,10 +56,14 @@ link = "https://github.com/bguiguen-project/coffre-photos-videos"
 [[project.nav]]
 "Home" = "index.md"
 
-# To add a page: create docs/files/guide.md, then list it like this.
-# [[project.nav]]
-# "Guide" = "guide.md"
-#
-# To group pages in a section:
-# [[project.nav]]
-# "Getting started" = ["getting-started/installation.md", "getting-started/usage.md"]
+[[project.nav]]
+"Installing" = ["installation.md", "from-the-poc.md"]
+
+[[project.nav]]
+"Every day" = ["using-it.md", "backup.md"]
+
+[[project.nav]]
+"Security" = "security.md"
+
+[[project.nav]]
+"Changing it" = "changing-it.md"

@@ -21,11 +21,12 @@ permissions:
 
 jobs:
   # Checks of the project. "check" is the status check to require on GitHub.
-  # Add the steps of your project at the end: lint, types, tests, build. Examples for Node.js and
-  # Python: docs/starting-a-project.md, in new-project-start.
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read         # the images of the other repositories
     # The commands start from the application. A step that needs the whole repository says it.
     defaults:
       run:
@@ -57,6 +58,76 @@ jobs:
             exit 1
           fi
 
+      - run: shellcheck docker/*.sh tests/*.sh
+      # Only for this computer, which is thrown away at the end. On a real one, install.ps1 does it.
+      - name: Fill in the settings
+        working-directory: .
+        run: |
+          sed "s/^\(.*\(PASSWORD\|SECRET\|TOKEN\)\)=$/\1=$(openssl rand -hex 32)/; s/^PORTAL_HOST=$/PORTAL_HOST=localhost/" .env.example > .env
+          docker compose config --quiet
+
+      # The real Traefik, certificate, network and database, with small servers in place of the images.
+      - name: Check where each address goes
+        working-directory: .
+        env:
+          COMPOSE_FILE: docker-compose.yml:app/tests/stubs.yml:app/tests/loopback.yml
+        run: |
+          docker compose up --detach --wait
+          bash app/tests/routes.sh https://localhost
+          docker compose down --volumes
+
+      # The images belong to other repositories, and private: GitHub only gives them here once someone has
+      # allowed it. See "Images in the CI" in docs/files/changing-it.md.
+      - name: Ask for the real images
+        id: images
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+          # On main, the versions written in compose.yml. Before, the last ones of develop.
+          CHANNEL: ${{ github.ref_name != 'main' && 'beta' || '' }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if docker compose pull --quiet; then
+            echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The real images were not tried: this repository may not read them."
+          fi
+      - name: Use the real images together
+        if: steps.images.outputs.allowed == 'true'
+        working-directory: .
+        env:
+          COMPOSE_FILE: docker-compose.yml:app/tests/loopback.yml
+        run: |
+          docker compose up --detach --wait
+          password=$(docker compose logs --no-log-prefix iam-backend | sed -n 's/^Temporary password, shown once: //p')
+          bash app/tests/whole.sh https://localhost "$password"
+      - name: Show the logs of the services
+        if: failure()
+        working-directory: .
+        run: |
+          # Who uses the ports of the portal, when Traefik cannot have them.
+          sudo ss --listening --tcp --numeric --processes '( sport = :80 or sport = :443 )'
+          docker compose logs
+
+  # What install.bat does to the settings, with the PowerShell of every Windows.
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the installation
+        shell: powershell
+        run: .\app\tests\install.tests.ps1
+      # Nothing is installed here: the script must stop, and say what is missing.
+      - name: Start the installation without VeraCrypt
+        shell: cmd
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File app\install\install.ps1 -Quiet > result.txt
+          if not errorlevel 1 exit /b 1
+          type result.txt
+          findstr /c:"Docker" result.txt
+
   # Documentation: built and tested on every push, published only from main.
   docs:
     needs: check
@@ -72,7 +143,7 @@ jobs:
 
   # Creates the version tag (and the Release on main).
   version-tag:
-    needs: [check, docs]
+    needs: [check, install, docs]
     permissions:
       contents: write        # push tags, create Releases
       pull-requests: read    # read the PR description
