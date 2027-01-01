@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'functions.ps1')
 
 $Root = Split-Path (Split-Path $PSScriptRoot)
-$ServiceVersion = '0.3.1'
+$ServiceVersion = '0.4.0'
 $ServiceName = 'coffre-photos-videos'
 $ServiceReleases = 'https://github.com/bguiguen-project/coffre-photos-videos-service-windows/releases'
 $ServiceFolder = Join-Path $env:ProgramData 'coffre-photos-videos'

@@ -25,6 +25,8 @@ L'audit du POC et la vérification des correctifs sont dans le doc « Audit — 
 
 10. Service hôte du coffre maintenu en LocalSystem (12 octobre 2026) : pas de compte Windows dédié. Risque et garde-fous documentés dans `SPEC_COFFRE.md`, section 4.2.
 
+11. Fichiers des coffres (1er janvier 2027) : ils peuvent être rangés dans des sous-dossiers de `VOLUMES_DIR`, et se choisissent dans la liste des fichiers trouvés. Pas de chemin libre : le service hôte a tous les droits sur Windows, et ne doit pouvoir ouvrir que les fichiers de ce dossier. Cette décision remplace « un nom de fichier, sans chemin » dans les deux spécifications.
+
 ## Choix faits par Claude dans les spécifications, à confirmer
 
 - Une seule origine web (`https://<IP>/`), Traefik unique hébergé dans le dépôt `iam`, coffre servi sous `/coffre` et `/api/coffre`.
