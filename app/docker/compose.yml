@@ -53,7 +53,7 @@ services:
 
   # Creates the certificate when it is missing, then stops.
   certificate:
-    image: ghcr.io/bguiguen-project/iam-back:${CHANNEL:-0.3.0}
+    image: ghcr.io/bguiguen-project/iam-back:${CHANNEL:-0.4.0}
     # Only to write in the volume, which belongs to root when it is created.
     user: root
     entrypoint: ["sh", "/create-certificate.sh"]
@@ -68,7 +68,7 @@ services:
 
   iam-frontend:
     <<: *service
-    image: ghcr.io/bguiguen-project/iam-front:${CHANNEL:-0.3.0}
+    image: ghcr.io/bguiguen-project/iam-front:${CHANNEL:-0.4.0}
     tmpfs:
       - /tmp
     networks:
@@ -76,7 +76,7 @@ services:
 
   iam-backend:
     <<: *service
-    image: ghcr.io/bguiguen-project/iam-back:${CHANNEL:-0.3.0}
+    image: ghcr.io/bguiguen-project/iam-back:${CHANNEL:-0.4.0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,7 +102,7 @@ services:
 
   coffre-backend:
     <<: *service
-    image: ghcr.io/bguiguen-project/coffre-photos-videos-back:${CHANNEL:-0.4.1}
+    image: ghcr.io/bguiguen-project/coffre-photos-videos-back:${CHANNEL:-0.5.0}
     environment:
       PORTAL_ORIGIN: https://${PORTAL_HOST}
       COFFRE_SERVICE_TOKEN: ${COFFRE_SERVICE_TOKEN}

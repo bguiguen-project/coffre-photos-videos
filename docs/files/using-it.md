@@ -40,6 +40,15 @@ already in the portal:
 2. Move the file on the computer.
 3. In **Coffres**, the menu of the vault, **Changer de fichier**: choose it at its new place. The shares stay.
 
+### Putting a vault away
+
+In **Coffres**, the menu of the vault. If it is open, it is closed first. The file and the photos always stay
+on the computer.
+
+- **Archiver**: nobody can open it any more, and it stays in the list. **Rétablir** brings it back with its
+  shares.
+- **Supprimer de la liste**: the portal forgets it, with its shares. It can be registered again.
+
 ### Using another folder
 
 On the computer, open Notepad **as an administrator**, then the file
