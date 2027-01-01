@@ -1,0 +1,18 @@
+# In place of the images of the other repositories, a small server that says its name: to test the routes,
+# the certificate and the network without them. Used by the CI:
+#   docker compose -f docker-compose.yml -f app/tests/stubs.yml up -d --wait
+services:
+  certificate:
+    image: alpine/openssl
+  iam-frontend: &stub
+    image: traefik/whoami:v1.11
+    command: ["--name", "iam-frontend", "--port", "8080"]
+  iam-backend:
+    <<: *stub
+    command: ["--name", "iam-backend", "--port", "3000"]
+  coffre-frontend:
+    <<: *stub
+    command: ["--name", "coffre-frontend", "--port", "8080"]
+  coffre-backend:
+    <<: *stub
+    command: ["--name", "coffre-backend", "--port", "3000"]
