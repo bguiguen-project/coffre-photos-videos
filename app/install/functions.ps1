@@ -90,9 +90,34 @@ function Protect-File([string]$Path) {
 }
 
 # The .msi of the Windows service that the person has downloaded. A version to try ("0.3.0-beta.1") is
-# accepted for the version it prepares. The last one downloaded, when there are several.
+# accepted for the version it prepares. The last one downloaded, when there are several. An empty file is a
+# download that is not finished.
 function Find-Installer([string]$Version, [string[]]$Folders) {
   $pattern = "coffre-photos-videos-service-windows-$Version*-windows-x64.msi"
   return Get-ChildItem -Path $Folders -Filter $pattern -File -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+    Where-Object { $_.Length -gt 0 } | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+}
+
+# Waits until something is done, with one dot per second: a window where nothing moves looks blocked.
+# Returns whether it was done in time.
+function Wait-Until([scriptblock]$Test, [int]$Seconds) {
+  for ($second = 0; $second -lt $Seconds; $second++) {
+    if (& $Test) {
+      if ($second) { Write-Host '' }
+      return $true
+    }
+    Write-Host $(if ($second) { '.' } else { '  .' }) -NoNewline
+    Start-Sleep 1
+  }
+  Write-Host ''
+  return $false
+}
+
+# Runs a program that shows nothing by itself. Returns its result, or nothing when it is still running at
+# the end of the time: it is then left alone, because stopping an installer in the middle breaks more.
+function Invoke-SilentProgram([string]$Program, [string[]]$Options, [int]$Seconds) {
+  $running = Start-Process $Program -ArgumentList $Options -PassThru
+  # PowerShell 5.1 only keeps the result of a program whose handle has been read.
+  $running.Handle | Out-Null
+  if (Wait-Until { $running.HasExited } $Seconds) { return $running.ExitCode }
 }

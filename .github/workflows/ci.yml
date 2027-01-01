@@ -70,7 +70,7 @@ jobs:
       - name: Check where each address goes
         working-directory: .
         env:
-          COMPOSE_FILE: docker-compose.yml:app/tests/stubs.yml
+          COMPOSE_FILE: docker-compose.yml:app/tests/stubs.yml:app/tests/loopback.yml
         run: |
           docker compose up --detach --wait
           bash app/tests/routes.sh https://localhost
@@ -96,6 +96,8 @@ jobs:
       - name: Use the real images together
         if: steps.images.outputs.allowed == 'true'
         working-directory: .
+        env:
+          COMPOSE_FILE: docker-compose.yml:app/tests/loopback.yml
         run: |
           docker compose up --detach --wait
           password=$(docker compose logs --no-log-prefix iam-backend | sed -n 's/^Temporary password, shown once: //p')

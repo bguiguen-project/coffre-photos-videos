@@ -32,8 +32,9 @@ In the settings of Docker Desktop, tick **Start Docker Desktop when you sign in*
 3. In the folder `coffre-photos-videos`, double-click **`install.bat`**. Windows asks for an
    administrator: accept.
 
-The script says what it does, in four steps. If something is missing, it says what, and stops. Solve it,
-then double-click again: it only does what remains.
+The script says what it does, in four steps. Without the `.msi`, it opens the page and continues once the
+file is downloaded. If something else is missing, it says what, and stops. Solve it, then double-click
+again: it only does what remains.
 
 At the end, it shows the address of the portal and the first password:
 

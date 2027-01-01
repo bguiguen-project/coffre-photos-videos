@@ -54,15 +54,30 @@ Assert-Equal 'says when there is no network' ($message -like '*aucun réseau*') 
 # --- The installer
 
 $name = 'coffre-photos-videos-service-windows-{0}-windows-x64.msi'
-foreach ($version in '0.2.0', '0.3.0-beta.1') { New-Item (Join-Path $root ($name -f $version)) | Out-Null }
+foreach ($version in '0.2.0', '0.3.0-beta.1') { Set-Content (Join-Path $root ($name -f $version)) 'content' }
 $found = Find-Installer '0.3.0' @($root, (Join-Path $root 'missing'))
 Assert-Equal 'finds the installer of this version' (Split-Path $found -Leaf) ($name -f '0.3.0-beta.1')
 Assert-Equal 'finds no other one' (Find-Installer '0.4.0' @($root)) $null
+New-Item (Join-Path $root ($name -f '0.4.0')) | Out-Null
+Assert-Equal 'waits for the end of a download' (Find-Installer '0.4.0' @($root)) $null
+
+# --- What takes time
+
+$script:tries = 0
+Assert-Equal 'waits until it is done' (Wait-Until { (++$script:tries) -eq 3 } 10) $true
+Assert-Equal 'does not wait for ever' (Wait-Until { $false } 2) $false
 
 # --- Only on Windows
 
 if ($env:OS -eq 'Windows_NT') {
   Assert-Equal 'finds an address' ((Get-LocalAddresses).Count -gt 0) $true
+  $shell = (Get-Process -Id $PID).Path
+  $slow = '-NoProfile', '-Command', '"Start-Sleep 3; exit 7"'
+  Assert-Equal 'gives the result of a program' (Invoke-SilentProgram $shell $slow 60) 7
+  Assert-Equal 'says when it is not finished' (Invoke-SilentProgram $shell $slow 1) $null
+  # 1619: the real installer of Windows cannot open this file.
+  $missing = '/i', "`"$(Join-Path $root 'missing.msi')`"", '/quiet'
+  Assert-Equal 'gives the result of msiexec' (Invoke-SilentProgram msiexec.exe $missing 60) 1619
   Protect-File $file
   $rights = (Get-Acl $file).Access
   Assert-Equal 'protects the secrets' @($rights | Where-Object { $_.IsInherited }).Count 0

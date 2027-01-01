@@ -1,0 +1,8 @@
+# Opens the portal on 127.0.0.1 only, for the CI: a program of GitHub sometimes uses 127.0.0.2:443, and a
+# port cannot then be opened on every address. Added to the other files:
+#   docker compose -f docker-compose.yml -f app/tests/loopback.yml up -d --wait
+services:
+  traefik:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
