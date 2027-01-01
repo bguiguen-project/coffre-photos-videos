@@ -1,0 +1,79 @@
+# Entry point of the CI. The security checks (cyber.yml) start on their own.
+# Order: check -> jobs of the bricks -> version-tag -> jobs that need the version.
+# If a job before version-tag fails, no tag is created and nothing is released.
+name: CI
+
+# Runs on main, develop and branches with a valid prefix.
+# Other names (hotfix/, chore/, fix-login...) trigger nothing.
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'fix/**'
+      - 'feature/**'
+      - 'refactor/**'
+      - 'doc/**'
+
+# Read-only by default. Each job asks for the extra rights it needs.
+permissions:
+  contents: read
+
+jobs:
+  # Checks of the project. "check" is the status check to require on GitHub.
+  # Add the steps of your project at the end: lint, types, tests, build. Examples for Node.js and
+  # Python: docs/starting-a-project.md, in new-project-start.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The commands start from the application. A step that needs the whole repository says it.
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      # .env contains the secrets: a committed .env must block everything.
+      - name: Check that no .env file is committed
+        working-directory: .
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then
+            echo "::error::.env is committed. Remove it with: git rm --cached .env"
+            exit 1
+          fi
+
+      # Git keeps every version of a file forever, and each clone downloads them all. A model, a
+      # video or a dataset is downloaded from where it is published, with its checksum.
+      - name: Check that no large file is committed
+        working-directory: .
+        env:
+          MAX_MEGABYTES: 5
+        run: |
+          large=$(git ls-files -z | xargs -0 -r stat --format '%s %n' \
+            | awk -v max="$MAX_MEGABYTES" '$1 > max * 1000000 { sub(/^[0-9]+ /, ""); print }')
+          if [ -n "$large" ]; then
+            echo "$large"
+            echo "::error::A committed file weighs more than $MAX_MEGABYTES MB, see above."
+            exit 1
+          fi
+
+  # Documentation: built and tested on every push, published only from main.
+  docs:
+    needs: check
+    uses: ./.github/workflows/docs.yml
+    with:
+      deploy_pages: ${{ github.ref_name == 'main' }}
+    permissions:
+      contents: read
+      pages: write           # publish on GitHub Pages
+      id-token: write        # prove to GitHub Pages where the website comes from
+
+  # bricks.sh inserts the jobs of the bricks above this line. Keep it.
+
+  # Creates the version tag (and the Release on main).
+  version-tag:
+    needs: [check, docs]
+    permissions:
+      contents: write        # push tags, create Releases
+      pull-requests: read    # read the PR description
+    uses: ./.github/workflows/version-tag.yml

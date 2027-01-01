@@ -1,0 +1,5 @@
+# Bricks installed in this project, with their version.
+# Written by bricks.sh, do not edit.
+base 3.3.1
+docs 2.1.0
+cyber 1.2.1

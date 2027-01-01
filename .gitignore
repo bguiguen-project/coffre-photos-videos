@@ -1,0 +1,24 @@
+# Real values and secrets: only .env.example is committed.
+.env
+.env.*
+!.env.example
+
+# Local application data and generated files. With "/" at the start, only these folders are
+# ignored: a folder of the tests with the same name would be forgotten without a word.
+/data/
+/logs/
+/app/data/
+/app/logs/
+*.log
+
+# Dependencies and build results. Add the ones of your language.
+node_modules/
+dist/
+__pycache__/
+.venv/
+
+# Editor and operating system files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

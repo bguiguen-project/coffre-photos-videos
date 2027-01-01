@@ -1,0 +1,7 @@
+# Services of the project. Each brick brings its own compose.yml, included here.
+# Run everything with: docker compose up -d --build
+include:
+  - docs/compose.yml
+  # Optional: metrics and logs of every container of the machine, in Grafana.
+  # Uncomment the next line in one project only, and set GRAFANA_ADMIN_PASSWORD in .env.
+  # - https://github.com/my-personal-technology-stack/observability.git#1.1.0
