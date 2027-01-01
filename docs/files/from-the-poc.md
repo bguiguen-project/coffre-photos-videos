@@ -48,8 +48,8 @@ Restart-Service coffre-photos-videos
 ## 4. Declare the vault
 
 1. Sign in to the portal as `admin`, and choose your password.
-2. **Coffres**, then **Enregistrer un coffre**. Name: the one you want. File: the name of the `.hc`, with its
-   extension. Owner: you.
+2. **Coffres**, then **Enregistrer un coffre**. Name: the one you want. File: yours is in the list.
+   Owner: you.
 3. **Mes coffres**, then **Ouvrir**. Give the password of the vault, the same as before.
 
 The albums and the photos are there. The small pictures appear progressively.

@@ -23,12 +23,35 @@ Disabling an account closes its sessions at once. Its vaults stay.
 Creating the file is done on the computer itself, because its password must not go through anyone else:
 
 1. In VeraCrypt: **Create Volume**, **Create an encrypted file container**, **Standard VeraCrypt volume**.
-2. Save it in `C:\VeracryptVault`, with a name that ends with `.hc`.
+2. Save it in `C:\VeracryptVault`, or in one of its subfolders, with a name that ends with `.hc`.
 3. Choose its size: it cannot grow afterwards, so think of the next years.
 4. The person types their password. Twenty characters or more.
 5. File system: **NTFS**. The others refuse the files of more than 4 GB.
 
-Then in the portal, **Coffres**, **Enregistrer un coffre**: a name, the name of the file, and the owner.
+Then in the portal, **Coffres**, **Enregistrer un coffre**: a name, the file, chosen in the list of the ones
+found on the computer, and the owner.
+
+### Sorting the files of the vaults
+
+`C:\VeracryptVault` can have subfolders, four levels at most. To move or rename the file of a vault that is
+already in the portal:
+
+1. **Fermer** the vault in the gallery.
+2. Move the file on the computer.
+3. In **Coffres**, the menu of the vault, **Changer de fichier**: choose it at its new place. The shares stay.
+
+### Using another folder
+
+On the computer, open Notepad **as an administrator**, then the file
+`C:\ProgramData\coffre-photos-videos\service.env`. Change `VOLUMES_DIR`, then in PowerShell as an
+administrator:
+
+```powershell
+Restart-Service coffre-photos-videos
+```
+
+There is one folder, not a free path for each vault: the service that opens them has every right on the
+computer, and must not be able to open any other file.
 
 ## Sharing a vault
 

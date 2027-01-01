@@ -4,7 +4,7 @@ A disk always ends up breaking. What to copy, by order of importance:
 
 | What | Where | If it is lost |
 |---|---|---|
-| The vaults | `C:\VeracryptVault\*.hc` | The photos are lost |
+| The vaults | The `.hc` files of `C:\VeracryptVault`, subfolders included | The photos are lost |
 | Their passwords | Your head, and a paper | The photos are lost |
 | The accounts and the shares | The database | To be created again, by hand |
 | The settings | `.env` | The database cannot be opened any more |
