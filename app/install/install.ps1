@@ -20,6 +20,7 @@ $ServiceFolder = Join-Path $env:ProgramData 'coffre-photos-videos'
 $Guide = 'docs\files\installation.md'
 
 function Write-Step([string]$Text) { Write-Host "`n$Text" -ForegroundColor Cyan }
+function Write-Info([string]$Text) { Write-Host "  $Text" }
 function Write-Done([string]$Text) { Write-Host "  $Text" -ForegroundColor Green }
 
 # The programs of Docker write their progress where PowerShell sees errors: only their result counts.
@@ -70,6 +71,25 @@ function Get-InstalledServiceVersion {
   return 'inconnue'
 }
 
+# The .msi, from Downloads. When it is not there, says so, opens the page and waits for it.
+function Get-ServiceInstaller {
+  $folders = $Root, (Join-Path $env:USERPROFILE 'Downloads')
+  $installer = Find-Installer $ServiceVersion $folders
+  if (-not $installer -and -not $Quiet) {
+    Write-Info 'Son fichier .msi n''est pas dans Téléchargements. La page s''ouvre, cliquez sur :'
+    Write-Info "coffre-photos-videos-service-windows-$ServiceVersion (...) .msi"
+    Write-Info 'Gardez cette fenêtre : elle continue seule dès que le fichier est là.'
+    Start-Process $ServiceReleases
+    if (Wait-Until { Find-Installer $ServiceVersion $folders } 600) {
+      $installer = Find-Installer $ServiceVersion $folders
+    }
+  }
+  if (-not $installer) {
+    Stop-Installation "Le service Windows n'est pas installé. Téléchargez le fichier .msi de la version $ServiceVersion, laissez-le dans Téléchargements, puis recommencez.`n  $ServiceReleases"
+  }
+  return $installer
+}
+
 function Install-Service {
   Write-Step '2. Le service Windows, qui ouvre les coffres'
   $installed = Get-InstalledServiceVersion
@@ -77,18 +97,18 @@ function Install-Service {
   if ($installed -and $installed.Split('-')[0] -eq $ServiceVersion) {
     Write-Done "Version $installed déjà installée"
   } else {
-    $downloads = Join-Path $env:USERPROFILE 'Downloads'
-    $installer = Find-Installer $ServiceVersion @($Root, $downloads)
-    if (-not $installer) {
-      if (-not $Quiet) { Start-Process $ServiceReleases }
-      Stop-Installation "Téléchargez le fichier .msi de la version $ServiceVersion, laissez-le dans Téléchargements, puis recommencez.`n  $ServiceReleases"
-    }
+    Write-Info $(if ($installed) { "Version $installed installée, à mettre à jour" } else { "Il n'est pas encore installé" })
+    $installer = Get-ServiceInstaller
     $log = Join-Path $env:TEMP 'coffre-photos-videos-install.log'
     $options = '/i', "`"$installer`"", '/quiet', '/norestart', '/log', "`"$log`""
-    $result = Start-Process msiexec.exe -ArgumentList $options -Wait -PassThru
+    Write-Info "Installation de la version $ServiceVersion, environ une demi-minute"
+    $result = Invoke-SilentProgram msiexec.exe $options 300
+    if ($null -eq $result) {
+      Stop-Installation "L'installation du service n'est pas finie après 5 minutes. Redémarrez l'ordinateur, puis recommencez. Le détail est dans $log"
+    }
     # 3010: installed, and Windows would like to restart one day.
-    if ($result.ExitCode -notin 0, 3010) {
-      Stop-Installation "L'installation du service a échoué (code $($result.ExitCode)). Le détail est dans $log"
+    if ($result -notin 0, 3010) {
+      Stop-Installation "L'installation du service a échoué (code $result). Le détail est dans $log"
     }
     Write-Done "Version $ServiceVersion installée"
   }
@@ -96,7 +116,7 @@ function Install-Service {
   if ((Get-Service $ServiceName).Status -ne 'Running') { Start-Service $ServiceName }
   # Its first start writes its settings, with its secret.
   $settingsFile = Join-Path $ServiceFolder 'service.env'
-  for ($second = 0; $second -lt 30 -and -not (Test-Path $settingsFile); $second++) { Start-Sleep 1 }
+  Wait-Until { Test-Path $settingsFile } 30 | Out-Null
   $token = (Read-Settings $settingsFile)['HOST_SERVICE_TOKEN']
   if (-not $token) {
     Stop-Installation "Le service n'a pas démarré. Regardez les dernières lignes de $ServiceFolder\logs"
