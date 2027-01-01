@@ -1,0 +1,84 @@
+# Which address goes where. Everything is on one address: one certificate, one session.
+http:
+  routers:
+    # The API between the services. Nobody outside Docker needs it, and no other rule serves it: this one
+    # says it. Whatever the case: Express does not look at it either.
+    internal:
+      rule: PathRegexp(`(?i)^/internal(/|$)`)
+      priority: 1000
+      entryPoints: [websecure]
+      middlewares: [nobody]
+      service: iam-frontend
+      tls: {}
+
+    iam-api:
+      rule: PathPrefix(`/api/iam/`)
+      priority: 100
+      entryPoints: [websecure]
+      middlewares: [headers]
+      service: iam-backend
+      tls: {}
+
+    coffre-api:
+      rule: PathPrefix(`/api/coffre/`)
+      priority: 100
+      entryPoints: [websecure]
+      middlewares: [headers]
+      service: coffre-backend
+      tls: {}
+
+    # An address of API that does not exist must not show the page of the portal.
+    api:
+      rule: PathPrefix(`/api`)
+      priority: 50
+      entryPoints: [websecure]
+      middlewares: [nobody]
+      service: iam-frontend
+      tls: {}
+
+    gallery:
+      rule: Path(`/coffre`) || PathPrefix(`/coffre/`)
+      priority: 50
+      entryPoints: [websecure]
+      middlewares: [headers]
+      service: coffre-frontend
+      tls: {}
+
+    portal:
+      rule: PathPrefix(`/`)
+      priority: 1
+      entryPoints: [websecure]
+      middlewares: [headers]
+      service: iam-frontend
+      tls: {}
+
+  middlewares:
+    nobody:
+      ipAllowList:
+        sourceRange: ["255.255.255.255/32"]
+    # The rest of the security headers is written by each service, which knows what it needs.
+    #
+    # No HSTS: on a local address with a certificate that nobody has signed, a browser that remembers it
+    # would refuse the portal at the first change of certificate, without any way around.
+    headers:
+      headers:
+        customResponseHeaders:
+          Server: ""
+
+  services:
+    iam-frontend:
+      loadBalancer:
+        servers:
+          - url: http://iam-frontend:8080
+    iam-backend:
+      loadBalancer:
+        servers:
+          - url: http://iam-backend:3000
+    coffre-frontend:
+      loadBalancer:
+        servers:
+          - url: http://coffre-frontend:8080
+    coffre-backend:
+      loadBalancer:
+        servers:
+          - url: http://coffre-backend:3000
