@@ -1,40 +1,72 @@
 # coffre-photos-videos
 
-<!-- One sentence: what the project does, and for whom. -->
+Private photo and video gallery for a house: each person has an account, and opens encrypted vaults
+(VeraCrypt) from a phone or a computer of the local network. Nothing goes on the Internet.
+
+This repository installs the whole. The programs are in five others.
 
 ## Requirements
 
+- Windows 10 or 11, 64 bits
+- [Docker Desktop](https://www.docker.com/products/docker-desktop), started
+- [VeraCrypt](https://veracrypt.io), and a vault in `C:\VeracryptVault`
 - Git
-- Docker with Docker Compose 2.20 or later, for the documentation and the services
-<!-- The tools of the language, with their version. -->
 
 ## Getting started
 
-<!-- The shortest way to see the project run. A desktop application or a command starts from app/,
-without .env nor Docker: replace the lines below. -->
+1. Get this repository:
+
+    ```bash
+    git clone https://github.com/bguiguen-project/coffre-photos-videos.git
+    ```
+
+2. Download the `.msi` of the
+   [Windows service](https://github.com/bguiguen-project/coffre-photos-videos-service-windows/releases), and
+   leave it in **Downloads**.
+
+3. Double-click **`install.bat`**.
+
+There is nothing to fill in. At the end, the script gives the address of the portal and the first password. If
+something is missing, it says what.
+
+The first version (the POC) is already on this computer? Start with
+[From the POC](docs/files/from-the-poc.md): the photos do not move.
+
+## Updating
 
 ```bash
-git clone https://github.com/bguiguen-project/coffre-photos-videos.git
-cd coffre-photos-videos
-cp .env.example .env
+git pull
 ```
 
-Fill in the empty values in `.env`, then start the services:
+Then `install.bat` again. The accounts, the settings and the vaults are kept.
 
-```bash
-docker compose up -d --build
-```
+## Documentation
 
-## Where things are
-
-| Place | Content |
+| Page | Content |
 |---|---|
-| `app/` | The application: code, tests, Docker image |
-| `docs/` | The documentation |
-| The root | Only what concerns the whole repository: Git, CI, variables |
+| [How it works](docs/files/index.md) | The programs, and the path of a photo |
+| [Installation](docs/files/installation.md) | In detail, and when something does not work |
+| [From the POC](docs/files/from-the-poc.md) | Replacing the first version, step by step |
+| [Using it](docs/files/using-it.md) | People, vaults, shares, phones |
+| [Backup](docs/files/backup.md) | What to copy, and how to give it back |
+| [Security](docs/files/security.md) | What is protected, and what is not |
+| [Changing it](docs/files/changing-it.md) | Which repository, the tests, publishing a version |
 
-Where to put a new file:
-[Project structure](https://github.com/my-personal-technology-stack/new-project-start/blob/main/docs/project-structure.md).
+[Decisions](docs/decisions) say why it is so, and [the specifications](docs/specs/README.md) what was wanted at
+the start.
+
+## Content of the repository
+
+```
+coffre-photos-videos/
+├── install.bat            Installs, and updates
+├── docker-compose.yml     Starts what is in Docker
+├── app/
+│   ├── docker/            The services and their versions, the routes, the certificate
+│   ├── install/           What install.bat does
+│   └── tests/             The routes, the whole, the installation
+└── docs/                  Website, decisions, specifications
+```
 
 ## Contributing
 
@@ -47,6 +79,6 @@ The complete rules are in the
 
 ## Bricks
 
-This project is assembled from reusable bricks. The `.bricks` file lists them with
-their version. To update one, see
+This project is assembled from reusable bricks. The `.bricks` file lists them with their version. To update
+one, see
 [Starting a project](https://github.com/my-personal-technology-stack/new-project-start/blob/main/docs/starting-a-project.md#update-a-brick).
